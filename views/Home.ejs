@@ -1,0 +1,140 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shortly - URL Shortener</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+    <div class="container">
+
+        <header>
+            <h1>Short<span>ly.</span></h1>
+            <p>Make your long URLs short and simple.</p>
+        </header>
+
+        <section class="shortener-box">
+            <h2>Shorten Your URL</h2>
+            <p>Paste your long URL below</p>
+
+            <form id="url-form">
+                <input
+                    type="url"
+                    id="original-url"
+                    placeholder="https://example.com/your-long-url"
+                    required
+                >
+
+                <button type="submit" id="shorten-btn">
+                    Shorten URL
+                </button>
+            </form>
+
+            <div id="result" class="result hidden">
+                <p>Your short URL is ready!</p>
+                <div class="result-link">
+                    <a id="short-link" href="#" target="_blank"></a>
+                    <button type="button" id="copy-btn">Copy</button>
+                </div>
+            </div>
+
+            <p id="error-message" class="error"></p>
+        </section>
+
+        <section class="url-list">
+            <h2>Your Recent URLs</h2>
+
+            <% if (allUrls.length === 0) { %>
+                <p class="empty">No URLs created yet.</p>
+            <% } else { %>
+
+                <% allUrls.forEach((url) => { %>
+                    <div class="url-item">
+                        <div class="url-details">
+                            <p class="short-id">
+                                <%= url.shortId %>
+                            </p>
+                            <a
+                                href="/url/<%= url.shortId %>"
+                                target="_blank"
+                                class="original-link"
+                            >
+                                <%= url.redirectUrl %>
+                            </a>
+                        </div>
+
+                        <div class="visits">
+                            <span><%= url.visitHistory.length %></span>
+                            <small>Visits</small>
+                        </div>
+                    </div>
+                <% }) %>
+
+            <% } %>
+        </section>
+
+        <footer>
+            <p>Made with ❤️ using Node.js & EJS</p>
+        </footer>
+
+    </div>
+
+    <script>
+        const form = document.getElementById("url-form");
+        const input = document.getElementById("original-url");
+        const result = document.getElementById("result");
+        const shortLink = document.getElementById("short-link");
+        const copyBtn = document.getElementById("copy-btn");
+        const errorMessage = document.getElementById("error-message");
+
+        form.addEventListener("submit", async (e) => {
+            e.preventDefault();
+
+            errorMessage.textContent = "";
+            result.classList.add("hidden");
+
+            try {
+                const response = await fetch("/url", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        url: input.value
+                    })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || "Something went wrong");
+                }
+
+                const generatedURL =
+                    window.location.origin + "/url/" + data.id;
+
+                shortLink.href = generatedURL;
+                shortLink.textContent = generatedURL;
+
+                result.classList.remove("hidden");
+
+            } catch (error) {
+                errorMessage.textContent = error.message;
+            }
+        });
+
+        copyBtn.addEventListener("click", async () => {
+            await navigator.clipboard.writeText(shortLink.href);
+            copyBtn.textContent = "Copied!";
+
+            setTimeout(() => {
+                copyBtn.textContent = "Copy";
+            }, 1500);
+        });
+    </script>
+
+</body>
+</html>
